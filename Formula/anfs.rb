@@ -5,7 +5,8 @@
 # "Where the library is"); Homebrew's link of it is the same path across upgrades. No file goes
 # under $HOME: `anfs setup` (the caveats; install.sh runs it) clones the sources and installs the
 # toolkit's packages.
-# Bumped by the release: url and sha256 are core's tag tarball, the version its tag's.
+# Set by the release (core's releases/anfs/release.yml, formula:; vrm help formula): url and sha256
+# are core's tag tarball, the version its tag's (from the url).
 class Anfs < Formula
   desc "Agent-native full stack: the anfs command, its package installer and library"
   homepage "https://github.com/anfs-io/system"
@@ -13,8 +14,10 @@ class Anfs < Formula
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   head "https://github.com/anfs-io/system.git", branch: "main"
 
-  # What the commands run on: the YAML tool, mise (the packages' tools), and bash 5 on macOS, which
-  # ships 3.2 (lib/anfs/bash.sh re-execs with Homebrew's). git is the system's.
+  # Everything distro/ runs on: jq and yq (JSON and YAML; Debian has no jq), mise (the packages'
+  # tools), and bash 5 on macOS, which ships 3.2 (lib/anfs/bash.sh re-execs with Homebrew's). git
+  # and curl are Homebrew's own requirements (install.sh's Linux prerequisites).
+  depends_on "jq"
   depends_on "mise"
   depends_on "yq"
 
