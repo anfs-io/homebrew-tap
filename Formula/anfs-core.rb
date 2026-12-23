@@ -3,10 +3,11 @@
 # `stm`) and the library every tool sources. bin/ and lib/ go into the prefix, so the library is
 # <prefix>/lib/anfs beside the <prefix>/bin/anfs on PATH, the one place a tool looks when ANFS_LIB
 # is not set (core AGENTS.md, "Where the library is"); Homebrew's link of it is the same path
-# across upgrades. No file goes under $HOME. Alone (a fleet's node, say) `anfs setup` installs the
-# base packages only; the anfs formula, on this one, adds the anfs layer.
+# across upgrades. No file goes under $HOME. Alone (core alone, install.sh --core: just the package
+# manager, for your own machines) `anfs setup` installs the base packages only; a door's formula on
+# this one (anfs-agents, anfs-fleet; anfs-mku3m's names) adds its layer.
 # Set by the release (core's releases/anfs/release.yml, formula:; vrm help formula): url and sha256
-# are core's tag tarball, the version its tag's (from the url); the anfs formula gets the same.
+# are core's tag tarball, the version its tag's (from the url); the doors' formulas get the same.
 class AnfsCore < Formula
   desc "Core of the agent-native full stack: the anfs command, ppm, stm, their library"
   homepage "https://github.com/anfs-io/system"
@@ -27,8 +28,9 @@ class AnfsCore < Formula
     depends_on "bash"
   end
 
-  # These were the anfs formula's until anfs-k61py split it: an upgrade from that one links them
-  # from here, over the old keg's links
+  # These were the anfs formula's until anfs-k61py split it (that formula is anfs-agents since
+  # anfs-mku3m; brew update moves its keg there): an upgrade from that one links them from here,
+  # over the old keg's links
   link_overwrite "bin/anfs", "bin/ppm", "bin/stm", "lib/anfs", "lib/ppm"
 
   def install
@@ -41,8 +43,9 @@ class AnfsCore < Formula
 
   def caveats
     <<~EOS
-      anfs-core alone sets up the base packages only; for spaces, docs stores and agents:
-        brew install anfs-io/tap/anfs
+      anfs-core alone is just the package manager (the base packages); for spaces, docs
+      stores and agents, the agents door, or for a fleet's machines, the fleet door:
+        brew install anfs-io/tap/anfs-agents   # or anfs-io/tap/anfs-fleet
       Then set up this machine's anfs (the sources and the packages):
         anfs setup
       anfs writes nothing into your shell's config. For completion and helpers, add to your rc:

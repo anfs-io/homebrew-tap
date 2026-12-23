@@ -2,10 +2,11 @@
 # The three formulas as Homebrew would lay them out, with no brew run (anfs-k61py, task 4 and the
 # fleet door): core's tag tarball (git archive of a kernel checkout, ANFS_TEST_KERNEL), each
 # formula's install done by hand into its own keg (the paths its install names, checked against the
-# formula's text), the kegs linked into one prefix, as `brew install anfs-io/tap/anfs` (or
-# anfs-io/tap/fleet, or both) leaves them. Then: the commands run from the prefix and say the
-# release; `anfs setup`'s layer lookup finds the anfs layer, the fleet layer or both, and none with
-# anfs-core alone. A real install is task 7's (README, "Trying the
+# formula's text), the kegs linked into one prefix, as `brew install anfs-io/tap/anfs-agents` (or
+# anfs-io/tap/anfs-fleet, or both, or anfs-core alone) leaves them. Then: the commands run from the
+# prefix and say the release; `anfs setup`'s layer lookup finds the agents layer, the fleet layer
+# or both, and none with anfs-core alone. The formulas' names before anfs-mku3m (anfs, fleet) are
+# in formula_renames.json. A real install is task 7's (README, "Trying the
 # formulas on a fresh machine").
 #   ANFS_TEST_KERNEL=<a kernel checkout> bats tests/formulas.bats </dev/null
 
@@ -34,9 +35,9 @@ keg() {
       cp "$T/src/distro/bin/anfs" "$T/src/distro/bin/ppm" "$T/src/distro/bin/stm" "$k/bin/"
       cp -R "$T/src/distro/lib/anfs" "$T/src/distro/lib/ppm" "$k/lib/"
       echo "$V" > "$k/lib/anfs/VERSION" ;;
-    anfs | fleet)
+    anfs-agents | anfs-fleet)
       mkdir -p "$k/share/anfs/setup.d"
-      cp "$T/src/distro/share/anfs/setup.d/$1.yml" "$k/share/anfs/setup.d/" ;;
+      cp "$T/src/distro/share/anfs/setup.d/${1#anfs-}.yml" "$k/share/anfs/setup.d/" ;;
   esac
 }
 
@@ -60,19 +61,21 @@ layers() {
 @test "each formula's install names the paths this test lays out" {
   grep -q 'bin.install "distro/bin/anfs", "distro/bin/ppm", "distro/bin/stm"' "$TAP/Formula/anfs-core.rb"
   grep -q 'lib.install "distro/lib/anfs", "distro/lib/ppm"' "$TAP/Formula/anfs-core.rb"
-  grep -q '(pkgshare/"setup.d").install "distro/share/anfs/setup.d/anfs.yml"' "$TAP/Formula/anfs.rb"
-  grep -q 'depends_on "anfs-io/tap/anfs-core"' "$TAP/Formula/anfs.rb"
-  grep -q 'depends_on "git"' "$TAP/Formula/anfs.rb"
-  grep -q '(share/"anfs/setup.d").install "distro/share/anfs/setup.d/fleet.yml"' "$TAP/Formula/fleet.rb"
-  grep -q 'depends_on "anfs-io/tap/anfs-core"' "$TAP/Formula/fleet.rb"
-  grep -q 'depends_on "git"' "$TAP/Formula/fleet.rb"
-  ! grep -q 'depends_on "mise"' "$TAP/Formula/anfs-core.rb" "$TAP/Formula/anfs.rb" "$TAP/Formula/fleet.rb"
-  # the fleet door depends on no anfs: the two doors are on core alone
-  ! grep -q 'depends_on "anfs-io/tap/anfs"$' "$TAP/Formula/fleet.rb"
-  ! grep -q 'depends_on "anfs-io/tap/fleet"' "$TAP/Formula/anfs.rb"
+  grep -q '(share/"anfs/setup.d").install "distro/share/anfs/setup.d/agents.yml"' "$TAP/Formula/anfs-agents.rb"
+  grep -q 'depends_on "anfs-io/tap/anfs-core"' "$TAP/Formula/anfs-agents.rb"
+  grep -q 'depends_on "git"' "$TAP/Formula/anfs-agents.rb"
+  grep -q '(share/"anfs/setup.d").install "distro/share/anfs/setup.d/fleet.yml"' "$TAP/Formula/anfs-fleet.rb"
+  grep -q 'depends_on "anfs-io/tap/anfs-core"' "$TAP/Formula/anfs-fleet.rb"
+  grep -q 'depends_on "git"' "$TAP/Formula/anfs-fleet.rb"
+  ! grep -q 'depends_on "mise"' "$TAP/Formula/anfs-core.rb" "$TAP/Formula/anfs-agents.rb" "$TAP/Formula/anfs-fleet.rb"
+  # pkgshare is share/<formula>: a door's file goes to anfs's own directory, named
+  ! grep -q 'pkgshare' "$TAP/Formula/anfs-agents.rb" "$TAP/Formula/anfs-fleet.rb"
+  # the fleet door depends on no other door: the doors are on core alone
+  ! grep -q 'depends_on "anfs-io/tap/anfs-agents"' "$TAP/Formula/anfs-fleet.rb"
+  ! grep -q 'depends_on "anfs-io/tap/anfs-fleet"' "$TAP/Formula/anfs-agents.rb"
   # all from the one tag: the same url and sha256
   local f
-  for f in anfs fleet; do
+  for f in anfs-agents anfs-fleet; do
     [ "$(grep '^  url ' "$TAP/Formula/anfs-core.rb")" = "$(grep '^  url ' "$TAP/Formula/$f.rb")" ]
     [ "$(grep '^  sha256 ' "$TAP/Formula/anfs-core.rb")" = "$(grep '^  sha256 ' "$TAP/Formula/$f.rb")" ]
   done
@@ -91,19 +94,19 @@ layers() {
   [ "$output" = "$(printf 'stacks: \npackages: ')" ]
 }
 
-@test "anfs over anfs-core: setup finds the anfs layer (anfs/system, then anfs/herdr)" {
+@test "anfs-agents over anfs-core: setup finds the agents layer (anfs/system, then anfs/herdr and the door's package)" {
   keg anfs-core; link anfs-core
-  keg anfs; link anfs
+  keg anfs-agents; link anfs-agents
   run layers
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [ "$output" = "$(printf 'stacks: anfs/system\npackages: anfs/herdr')" ]
+  [ "$output" = "$(printf 'stacks: anfs/system\npackages: anfs/herdr anfs/agents')" ]
   run "$T/prefix/bin/anfs" --version </dev/null
   [[ "$output" == *"$V"* ]]
 }
 
-@test "fleet over anfs-core: setup finds the fleet layer (anfs/fleet), no stack" {
+@test "anfs-fleet over anfs-core: setup finds the fleet layer (anfs/fleet), no stack" {
   keg anfs-core; link anfs-core
-  keg fleet; link fleet
+  keg anfs-fleet; link anfs-fleet
   run layers
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [ "$output" = "$(printf 'stacks: \npackages: anfs/fleet')" ]
@@ -113,15 +116,40 @@ layers() {
 
 @test "both doors over anfs-core, in either order: the one setup.d with both files, the same layers" {
   local first second
-  for first in anfs fleet; do
+  for first in anfs-agents anfs-fleet; do
     rm -rf "$T/prefix" && mkdir -p "$T/prefix/Cellar"
-    [ "$first" = anfs ] && second=fleet || second=anfs
+    [ "$first" = anfs-agents ] && second=anfs-fleet || second=anfs-agents
     keg anfs-core; link anfs-core
     keg "$first"; link "$first"
     keg "$second"; link "$second"
-    [ -L "$T/prefix/share/anfs/setup.d/anfs.yml" ] && [ -L "$T/prefix/share/anfs/setup.d/fleet.yml" ]
+    [ -L "$T/prefix/share/anfs/setup.d/agents.yml" ] && [ -L "$T/prefix/share/anfs/setup.d/fleet.yml" ]
     run layers
     [ "$status" -eq 0 ] || { echo "$first first: $output"; return 1; }
-    [ "$output" = "$(printf 'stacks: anfs/system\npackages: anfs/herdr anfs/fleet')" ] || { echo "$first first: $output"; return 1; }
+    [ "$output" = "$(printf 'stacks: anfs/system\npackages: anfs/herdr anfs/agents anfs/fleet')" ] || { echo "$first first: $output"; return 1; }
   done
+}
+
+@test "formula_renames.json: each name before anfs-mku3m to a formula here, none of the old files left" {
+  [ "$(jq -r 'to_entries | map(.key + "=" + .value) | join(" ")' "$TAP/formula_renames.json")" = "anfs=anfs-agents fleet=anfs-fleet" ]
+  local old new
+  while IFS='=' read -r old new; do
+    [ -f "$TAP/Formula/$new.rb" ] && [ ! -e "$TAP/Formula/$old.rb" ]
+  done < <(jq -r 'to_entries[] | .key + "=" + .value' "$TAP/formula_renames.json")
+  grep -q '^class AnfsAgents < Formula' "$TAP/Formula/anfs-agents.rb"
+  grep -q '^class AnfsFleet < Formula' "$TAP/Formula/anfs-fleet.rb"
+}
+
+@test "an anfs keg moved to anfs-agents by brew update (its old anfs.yml), then upgraded: one layer, the new file's" {
+  keg anfs-core; link anfs-core
+  # what brew's migration leaves before the upgrade: the old keg, under the new name, linked
+  local old="$T/prefix/Cellar/anfs-agents/0.50.0"
+  mkdir -p "$old/share/anfs/setup.d" && printf 'stacks: [anfs/system]\npackages: [anfs/herdr]\n' > "$old/share/anfs/setup.d/anfs.yml"
+  mkdir -p "$T/prefix/share/anfs/setup.d" && ln -s "$old/share/anfs/setup.d/anfs.yml" "$T/prefix/share/anfs/setup.d/anfs.yml"
+  # the upgrade: the old keg unlinked, the new one linked
+  rm "$T/prefix/share/anfs/setup.d/anfs.yml"
+  keg anfs-agents; link anfs-agents
+  [ "$(ls "$T/prefix/share/anfs/setup.d")" = agents.yml ]
+  run layers
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$output" = "$(printf 'stacks: anfs/system\npackages: anfs/herdr anfs/agents')" ]
 }
