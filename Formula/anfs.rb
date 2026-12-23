@@ -1,10 +1,10 @@
 # anfs, the installed anfs (anfs-vlxf0): core's distro/ from its release tag's source tarball, and
-# nothing else of core: the `anfs` command, the package installer (`ppm`) and the library every
-# tool sources. bin/ and lib/ go into the prefix, so the library is <prefix>/lib/anfs beside the
-# <prefix>/bin/anfs on PATH, the one place a tool looks when ANFS_LIB is not set (core AGENTS.md,
-# "Where the library is"); Homebrew's link of it is the same path across upgrades. No file goes
-# under $HOME: `anfs setup` (the caveats; install.sh runs it) clones the sources and installs the
-# toolkit's packages.
+# nothing else of core: the `anfs` command, the package and stack installers (`ppm`, `stm`) and
+# the library every tool sources. bin/ and lib/ go into the prefix, so the library is
+# <prefix>/lib/anfs beside the <prefix>/bin/anfs on PATH, the one place a tool looks when ANFS_LIB
+# is not set (core AGENTS.md, "Where the library is"); Homebrew's link of it is the same path
+# across upgrades. No file goes under $HOME: `anfs setup` (the caveats; install.sh runs it) clones
+# the sources and installs the toolkit's packages.
 # Set by the release (core's releases/anfs/release.yml, formula:; vrm help formula): url and sha256
 # are core's tag tarball, the version its tag's (from the url).
 class Anfs < Formula
@@ -28,7 +28,7 @@ class Anfs < Formula
   end
 
   def install
-    bin.install "distro/bin/anfs", "distro/bin/ppm"
+    bin.install "distro/bin/anfs", "distro/bin/ppm", "distro/bin/stm"
     lib.install "distro/lib/anfs", "distro/lib/ppm"
     # the release, as `anfs --version` reads it (lib/anfs/cli.sh, version.sh): in the library, so
     # it is at <prefix>/lib/anfs/VERSION through Homebrew's link too

@@ -7,9 +7,9 @@ brew install anfs-io/tap/anfs
 anfs setup
 ```
 
-`anfs` is the installed anfs: core's `distro/` (the `anfs` command, the package installer `ppm`
-and the library every anfs tool sources), built from the release's tag. It depends on what
-`distro/` runs on: jq, yq, mise, and bash on macOS. `anfs setup` clones the
+`anfs` is the installed anfs: core's `distro/` (the `anfs` command, the package and stack
+installers `ppm` and `stm`, and the library every anfs tool sources), built from the release's
+tag. It depends on what `distro/` runs on: jq, yq, mise, and bash on macOS. `anfs setup` clones the
 sources (core follows the release's tag) and installs the toolkit's packages; core's `install.sh`
 does both, after Homebrew (and, on Linux, Homebrew's prerequisites).
 
