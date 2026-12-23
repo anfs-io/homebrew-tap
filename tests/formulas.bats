@@ -59,7 +59,7 @@ layers() {
 @test "each formula's install names the paths this test lays out" {
   grep -q 'bin.install "distro/bin/anfs", "distro/bin/ppm", "distro/bin/stm"' "$TAP/Formula/anfs-core.rb"
   grep -q 'lib.install "distro/lib/anfs", "distro/lib/ppm"' "$TAP/Formula/anfs-core.rb"
-  grep -q '(share/"anfs/setup.d").install "distro/share/anfs/setup.d/anfs.yml"' "$TAP/Formula/anfs.rb"
+  grep -q '(pkgshare/"setup.d").install "distro/share/anfs/setup.d/anfs.yml"' "$TAP/Formula/anfs.rb"
   grep -q 'depends_on "anfs-io/tap/anfs-core"' "$TAP/Formula/anfs.rb"
   grep -q 'depends_on "git"' "$TAP/Formula/anfs.rb"
   ! grep -q 'depends_on "mise"' "$TAP/Formula/anfs-core.rb" "$TAP/Formula/anfs.rb"

@@ -24,7 +24,7 @@ class Anfs < Formula
   def install
     # the anfs layer's setup file, linked to <prefix>/share/anfs/setup.d beside anfs-core's bin/
     # and lib/: `anfs setup` reads it there (lib/anfs/setup.sh, _setup_layers)
-    (share/"anfs/setup.d").install "distro/share/anfs/setup.d/anfs.yml"
+    (pkgshare/"setup.d").install "distro/share/anfs/setup.d/anfs.yml"
   end
 
   def caveats
@@ -37,8 +37,8 @@ class Anfs < Formula
   end
 
   test do
-    assert_path_exists share/"anfs/setup.d/anfs.yml"
-    assert_match "anfs/system", (share/"anfs/setup.d/anfs.yml").read
+    assert_path_exists pkgshare/"setup.d/anfs.yml"
+    assert_match "anfs/system", (pkgshare/"setup.d/anfs.yml").read
     assert_match version.to_s, shell_output("#{formula_opt_bin("anfs-io/tap/anfs-core")}/anfs --version")
   end
 end
