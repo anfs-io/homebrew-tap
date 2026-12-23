@@ -11,7 +11,7 @@ class Fleet < Formula
   desc "Machines an owner holds: their nodes and .fleet repo, on anfs-core"
   homepage "https://github.com/anfs-io/system"
   url "https://github.com/anfs-io/system/archive/refs/tags/v0.51.0.tar.gz"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "88b2e9dccdfaf5e63371f47e3967189ef39680f9903345260616eabd94787ef4"
   head "https://github.com/anfs-io/system.git", branch: "main"
 
   # anfs-core at the same release (the anfs command, ppm, stm, the library); git, which the fleet's

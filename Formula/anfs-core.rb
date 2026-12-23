@@ -11,7 +11,7 @@ class AnfsCore < Formula
   desc "Core of the agent-native full stack: the anfs command, ppm, stm, their library"
   homepage "https://github.com/anfs-io/system"
   url "https://github.com/anfs-io/system/archive/refs/tags/v0.51.0.tar.gz"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "88b2e9dccdfaf5e63371f47e3967189ef39680f9903345260616eabd94787ef4"
   head "https://github.com/anfs-io/system.git", branch: "main"
 
   # Everything distro/ runs on: jq and yq (JSON and YAML; Debian has no jq), and bash 5 on macOS,
