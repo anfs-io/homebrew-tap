@@ -1,0 +1,92 @@
+#!/usr/bin/env bats
+# The two formulas as Homebrew would lay them out, with no brew run (anfs-k61py, task 4): core's
+# tag tarball (git archive of a kernel checkout, ANFS_TEST_KERNEL), each formula's install done by
+# hand into its own keg (the paths its install names, checked against the formula's text), both
+# kegs linked into one prefix, as `brew install anfs-io/tap/anfs` leaves them. Then: the commands
+# run from the prefix and say the release; `anfs setup`'s layer lookup finds the anfs layer with
+# both formulas and none with anfs-core alone. A real install is task 7's (README, "Trying the
+# formulas on a fresh machine").
+#   ANFS_TEST_KERNEL=<a kernel checkout> bats tests/formulas.bats </dev/null
+
+setup() {
+  TAP="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  K="${ANFS_TEST_KERNEL:-}"
+  [[ -n "$K" && -d "$K/distro" ]] || { echo "ANFS_TEST_KERNEL: a kernel checkout (its distro/)" >&2; return 1; }
+  T=$(cd -P "$BATS_TEST_TMPDIR" && pwd -P)
+  export HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" XDG_DATA_HOME="$T/home/.local/share"
+  export XDG_STATE_HOME="$T/home/.local/state" XDG_CACHE_HOME="$T/home/.cache"
+  unset ANFS_LIB ANFS_WORK ANFS_PACKAGE_ROOT
+  export ANFS_LOG=off ANFS_EVENT_LOG=off
+  mkdir -p "$HOME" "$T/src" "$T/prefix/Cellar"
+  # the tag's tarball, unpacked as brew unpacks it (its top directory stripped)
+  git -C "$K" archive --format=tar HEAD | tar -x -C "$T/src"
+  V=0.51.0
+}
+
+# The keg of <formula> at <version>, its install done as its formula says
+keg() {
+  local k="$T/prefix/Cellar/$1/$V"
+  mkdir -p "$k"
+  case "$1" in
+    anfs-core)
+      mkdir -p "$k/bin" "$k/lib"
+      cp "$T/src/distro/bin/anfs" "$T/src/distro/bin/ppm" "$T/src/distro/bin/stm" "$k/bin/"
+      cp -R "$T/src/distro/lib/anfs" "$T/src/distro/lib/ppm" "$k/lib/"
+      echo "$V" > "$k/lib/anfs/VERSION" ;;
+    anfs)
+      mkdir -p "$k/share/anfs/setup.d"
+      cp "$T/src/distro/share/anfs/setup.d/anfs.yml" "$k/share/anfs/setup.d/" ;;
+  esac
+}
+
+# brew link <formula>: each top-level file's and directory's link in the prefix, a directory
+# another keg links too made a real one with both kegs' entries
+link() {
+  local k="$T/prefix/Cellar/$1/$V" d f
+  for d in bin lib share/anfs/setup.d; do
+    [[ -d "$k/$d" ]] || continue
+    mkdir -p "$T/prefix/$d"
+    for f in "$k/$d"/*; do ln -s "$f" "$T/prefix/$d/${f##*/}"; done
+  done
+}
+
+# The library's _setup_layers, run as the prefix's anfs runs it: SETUP_STACKS and SETUP_PACKAGES
+layers() {
+  bash -c 'source "$1/lib/anfs/paths.sh" && source "$1/lib/anfs/log.sh" && source "$1/lib/anfs/setup.sh" &&
+    _setup_layers && echo "stacks: ${SETUP_STACKS[*]}" && echo "packages: ${SETUP_PACKAGES[*]}"' _ "$T/prefix"
+}
+
+@test "each formula's install names the paths this test lays out" {
+  grep -q 'bin.install "distro/bin/anfs", "distro/bin/ppm", "distro/bin/stm"' "$TAP/Formula/anfs-core.rb"
+  grep -q 'lib.install "distro/lib/anfs", "distro/lib/ppm"' "$TAP/Formula/anfs-core.rb"
+  grep -q '(share/"anfs/setup.d").install "distro/share/anfs/setup.d/anfs.yml"' "$TAP/Formula/anfs.rb"
+  grep -q 'depends_on "anfs-io/tap/anfs-core"' "$TAP/Formula/anfs.rb"
+  grep -q 'depends_on "git"' "$TAP/Formula/anfs.rb"
+  ! grep -q 'depends_on "mise"' "$TAP/Formula/anfs-core.rb" "$TAP/Formula/anfs.rb"
+  # both from the one tag: the same url and sha256
+  [ "$(grep '^  url ' "$TAP/Formula/anfs-core.rb")" = "$(grep '^  url ' "$TAP/Formula/anfs.rb")" ]
+  [ "$(grep '^  sha256 ' "$TAP/Formula/anfs-core.rb")" = "$(grep '^  sha256 ' "$TAP/Formula/anfs.rb")" ]
+}
+
+@test "anfs-core alone: anfs, ppm and stm from the prefix say the release; setup finds no layer" {
+  keg anfs-core; link anfs-core
+  run "$T/prefix/bin/anfs" --version </dev/null
+  [ "$status" -eq 0 ] && [[ "$output" == *"$V"* ]]
+  run "$T/prefix/bin/ppm" --version </dev/null
+  [ "$status" -eq 0 ] && [[ "$output" == *"$V"* ]]
+  run "$T/prefix/bin/stm" --version </dev/null
+  [ "$status" -eq 0 ] && [[ "$output" == *"$V"* ]]
+  run layers
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$output" = "$(printf 'stacks: \npackages: ')" ]
+}
+
+@test "anfs over anfs-core: setup finds the anfs layer (anfs/system, then anfs/herdr)" {
+  keg anfs-core; link anfs-core
+  keg anfs; link anfs
+  run layers
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$output" = "$(printf 'stacks: anfs/system\npackages: anfs/herdr')" ]
+  run "$T/prefix/bin/anfs" --version </dev/null
+  [[ "$output" == *"$V"* ]]
+}

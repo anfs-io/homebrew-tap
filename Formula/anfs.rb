@@ -1,43 +1,35 @@
-# anfs, the installed anfs (anfs-vlxf0): core's distro/ from its release tag's source tarball, and
-# nothing else of core: the `anfs` command, the package and stack installers (`ppm`, `stm`) and
-# the library every tool sources. bin/ and lib/ go into the prefix, so the library is
-# <prefix>/lib/anfs beside the <prefix>/bin/anfs on PATH, the one place a tool looks when ANFS_LIB
-# is not set (core AGENTS.md, "Where the library is"); Homebrew's link of it is the same path
-# across upgrades. No file goes under $HOME: `anfs setup` (the caveats; install.sh runs it) clones
-# the sources and installs the toolkit's packages.
+# anfs, the agent-native full stack (anfs-k61py): the anfs layer on anfs-core, from the same release
+# tag's source tarball as anfs-core. anfs-core is the anfs command, ppm, stm and their library;
+# this formula adds what makes `anfs setup` install the anfs layer: its setup file,
+# <prefix>/share/anfs/setup.d/anfs.yml (core's distro/share/anfs/setup.d), which names the stack
+# anfs/system (spaces, docs stores, skills: psm, wsm, dsm) and anfs/herdr (herdr-core, agm's
+# session host: it has no formula of its own; its package runs the vendor's installer). The tools
+# themselves are packages, installed from the sources by `anfs setup`, never from here. No file
+# goes under $HOME.
 # Set by the release (core's releases/anfs/release.yml, formula:; vrm help formula): url and sha256
-# are core's tag tarball, the version its tag's (from the url).
+# are core's tag tarball, as anfs-core's, the version its tag's (from the url).
 class Anfs < Formula
-  desc "Agent-native full stack: the anfs command, its package installer and library"
+  desc "Agent-native full stack: spaces, docs stores and agents, on anfs-core"
   homepage "https://github.com/anfs-io/system"
   url "https://github.com/anfs-io/system/archive/refs/tags/v0.51.0.tar.gz"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   head "https://github.com/anfs-io/system.git", branch: "main"
 
-  # Everything distro/ runs on: jq and yq (JSON and YAML; Debian has no jq), mise (the packages'
-  # tools), and bash 5 on macOS, which ships 3.2 (lib/anfs/bash.sh re-execs with Homebrew's). git
-  # and curl are Homebrew's own requirements (install.sh's Linux prerequisites).
-  depends_on "jq"
-  depends_on "mise"
-  depends_on "yq"
-
-  on_macos do
-    # Apple silicon only on macOS
-    depends_on arch: :arm64
-    depends_on "bash"
-  end
+  # anfs-core at the same release (the anfs command, ppm, stm, the library); git, which agents
+  # commit with and the sources are cloned with (Homebrew's own requirement too, named here as
+  # anfs's)
+  depends_on "anfs-io/tap/anfs-core"
+  depends_on "git"
 
   def install
-    bin.install "distro/bin/anfs", "distro/bin/ppm", "distro/bin/stm"
-    lib.install "distro/lib/anfs", "distro/lib/ppm"
-    # the release, as `anfs --version` reads it (lib/anfs/cli.sh, version.sh): in the library, so
-    # it is at <prefix>/lib/anfs/VERSION through Homebrew's link too
-    (lib/"anfs/VERSION").write "#{version}\n"
+    # the anfs layer's setup file, linked to <prefix>/share/anfs/setup.d beside anfs-core's bin/
+    # and lib/: `anfs setup` reads it there (lib/anfs/setup.sh, _setup_layers)
+    (share/"anfs/setup.d").install "distro/share/anfs/setup.d/anfs.yml"
   end
 
   def caveats
     <<~EOS
-      Set up this machine's anfs (the sources and the toolkit's packages):
+      Set up this machine's anfs (the sources, the toolkit's packages and herdr-core):
         anfs setup
       anfs writes nothing into your shell's config. For completion and helpers, add to your rc:
         eval "$(anfs shell init zsh)"   # or bash
@@ -45,8 +37,8 @@ class Anfs < Formula
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/anfs --version")
-    assert_match version.to_s, shell_output("#{bin}/ppm --version")
-    assert_path_exists lib/"anfs/paths.sh"
+    assert_path_exists share/"anfs/setup.d/anfs.yml"
+    assert_match "anfs/system", (share/"anfs/setup.d/anfs.yml").read
+    assert_match version.to_s, shell_output("#{formula_opt_bin("anfs-io/tap/anfs-core")}/anfs --version")
   end
 end
