@@ -1,10 +1,11 @@
 #!/usr/bin/env bats
-# The two formulas as Homebrew would lay them out, with no brew run (anfs-k61py, task 4): core's
-# tag tarball (git archive of a kernel checkout, ANFS_TEST_KERNEL), each formula's install done by
-# hand into its own keg (the paths its install names, checked against the formula's text), both
-# kegs linked into one prefix, as `brew install anfs-io/tap/anfs` leaves them. Then: the commands
-# run from the prefix and say the release; `anfs setup`'s layer lookup finds the anfs layer with
-# both formulas and none with anfs-core alone. A real install is task 7's (README, "Trying the
+# The three formulas as Homebrew would lay them out, with no brew run (anfs-k61py, task 4 and the
+# fleet door): core's tag tarball (git archive of a kernel checkout, ANFS_TEST_KERNEL), each
+# formula's install done by hand into its own keg (the paths its install names, checked against the
+# formula's text), the kegs linked into one prefix, as `brew install anfs-io/tap/anfs` (or
+# anfs-io/tap/fleet, or both) leaves them. Then: the commands run from the prefix and say the
+# release; `anfs setup`'s layer lookup finds the anfs layer, the fleet layer or both, and none with
+# anfs-core alone. A real install is task 7's (README, "Trying the
 # formulas on a fresh machine").
 #   ANFS_TEST_KERNEL=<a kernel checkout> bats tests/formulas.bats </dev/null
 
@@ -33,9 +34,9 @@ keg() {
       cp "$T/src/distro/bin/anfs" "$T/src/distro/bin/ppm" "$T/src/distro/bin/stm" "$k/bin/"
       cp -R "$T/src/distro/lib/anfs" "$T/src/distro/lib/ppm" "$k/lib/"
       echo "$V" > "$k/lib/anfs/VERSION" ;;
-    anfs)
+    anfs | fleet)
       mkdir -p "$k/share/anfs/setup.d"
-      cp "$T/src/distro/share/anfs/setup.d/anfs.yml" "$k/share/anfs/setup.d/" ;;
+      cp "$T/src/distro/share/anfs/setup.d/$1.yml" "$k/share/anfs/setup.d/" ;;
   esac
 }
 
@@ -62,10 +63,19 @@ layers() {
   grep -q '(pkgshare/"setup.d").install "distro/share/anfs/setup.d/anfs.yml"' "$TAP/Formula/anfs.rb"
   grep -q 'depends_on "anfs-io/tap/anfs-core"' "$TAP/Formula/anfs.rb"
   grep -q 'depends_on "git"' "$TAP/Formula/anfs.rb"
-  ! grep -q 'depends_on "mise"' "$TAP/Formula/anfs-core.rb" "$TAP/Formula/anfs.rb"
-  # both from the one tag: the same url and sha256
-  [ "$(grep '^  url ' "$TAP/Formula/anfs-core.rb")" = "$(grep '^  url ' "$TAP/Formula/anfs.rb")" ]
-  [ "$(grep '^  sha256 ' "$TAP/Formula/anfs-core.rb")" = "$(grep '^  sha256 ' "$TAP/Formula/anfs.rb")" ]
+  grep -q '(share/"anfs/setup.d").install "distro/share/anfs/setup.d/fleet.yml"' "$TAP/Formula/fleet.rb"
+  grep -q 'depends_on "anfs-io/tap/anfs-core"' "$TAP/Formula/fleet.rb"
+  grep -q 'depends_on "git"' "$TAP/Formula/fleet.rb"
+  ! grep -q 'depends_on "mise"' "$TAP/Formula/anfs-core.rb" "$TAP/Formula/anfs.rb" "$TAP/Formula/fleet.rb"
+  # the fleet door depends on no anfs: the two doors are on core alone
+  ! grep -q 'depends_on "anfs-io/tap/anfs"$' "$TAP/Formula/fleet.rb"
+  ! grep -q 'depends_on "anfs-io/tap/fleet"' "$TAP/Formula/anfs.rb"
+  # all from the one tag: the same url and sha256
+  local f
+  for f in anfs fleet; do
+    [ "$(grep '^  url ' "$TAP/Formula/anfs-core.rb")" = "$(grep '^  url ' "$TAP/Formula/$f.rb")" ]
+    [ "$(grep '^  sha256 ' "$TAP/Formula/anfs-core.rb")" = "$(grep '^  sha256 ' "$TAP/Formula/$f.rb")" ]
+  done
 }
 
 @test "anfs-core alone: anfs, ppm and stm from the prefix say the release; setup finds no layer" {
@@ -89,4 +99,29 @@ layers() {
   [ "$output" = "$(printf 'stacks: anfs/system\npackages: anfs/herdr')" ]
   run "$T/prefix/bin/anfs" --version </dev/null
   [[ "$output" == *"$V"* ]]
+}
+
+@test "fleet over anfs-core: setup finds the fleet layer (anfs/fleet), no stack" {
+  keg anfs-core; link anfs-core
+  keg fleet; link fleet
+  run layers
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$output" = "$(printf 'stacks: \npackages: anfs/fleet')" ]
+  # the formula installs no tool: anfs/fleet, the package, is the fleet command
+  [ ! -e "$T/prefix/bin/fleet" ]
+}
+
+@test "both doors over anfs-core, in either order: the one setup.d with both files, the same layers" {
+  local first second
+  for first in anfs fleet; do
+    rm -rf "$T/prefix" && mkdir -p "$T/prefix/Cellar"
+    [ "$first" = anfs ] && second=fleet || second=anfs
+    keg anfs-core; link anfs-core
+    keg "$first"; link "$first"
+    keg "$second"; link "$second"
+    [ -L "$T/prefix/share/anfs/setup.d/anfs.yml" ] && [ -L "$T/prefix/share/anfs/setup.d/fleet.yml" ]
+    run layers
+    [ "$status" -eq 0 ] || { echo "$first first: $output"; return 1; }
+    [ "$output" = "$(printf 'stacks: anfs/system\npackages: anfs/herdr anfs/fleet')" ] || { echo "$first first: $output"; return 1; }
+  done
 }
