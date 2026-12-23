@@ -28,7 +28,10 @@ Two formulas, both built from the same release tag (anfs-k61py):
   your rc gives a new shell the tools' completion and helpers.
 - macOS on Apple silicon, Debian 13 and Fedora (Homebrew on Linux).
 - An upgrade from the anfs formula before the split (which installed bin and lib itself):
-  `anfs-core` links them over the old keg's (`link_overwrite`).
+  `anfs-core` links them over the old keg's (`link_overwrite`). Run `brew trust anfs-io/tap`
+  first, once: Homebrew trusts only the formula installed by name, and refuses anfs-core, the new
+  dependency, from an untrusted tap ("Refusing to load formula anfs-io/tap/anfs-core"). core's
+  `install.sh` and ppm's upgrade trust the tap themselves from this release on.
 
 ## Releasing
 
@@ -71,5 +74,6 @@ that runs anfs from a tap already: a fresh VM or a throwaway user.
    anfs-io/tap/anfs-core && anfs setup`: the base packages only, no anfs/system.
 5. The upgrade from the formula before the split: tap the tap's main (one formula, `anfs`) with
    its `url` pointed the same way at a tarball of kernel's main at a lower version
-   (`anfs-0.50.0.tar.gz`), install it, then re-tap this copy and `brew upgrade anfs-io/tap/anfs`:
-   anfs-core is linked over the old keg's `bin/anfs`, `lib/anfs` (`brew doctor`: no unlinked keg).
+   (`anfs-0.50.0.tar.gz`), install it, then re-tap this copy, `brew trust anfs-io/tap` and `brew
+   upgrade anfs-io/tap/anfs`: anfs-core is linked over the old keg's `bin/anfs`, `lib/anfs` (`brew
+   doctor`: no unlinked keg). Without the trust Homebrew refuses anfs-core (an untrusted tap).
