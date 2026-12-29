@@ -35,10 +35,9 @@ class AnfsCore < Formula
 
   def install
     bin.install "distro/bin/anfs", "distro/bin/ppm", "distro/bin/stm"
+    # distro/lib/anfs/VERSION is the release's, as `anfs --version` reads it (lib/anfs/cli.sh,
+    # version.sh): set by vrm at the tag, in the tarball (main's for --HEAD), never written here
     lib.install "distro/lib/anfs", "distro/lib/ppm"
-    # the release, as `anfs --version` reads it (lib/anfs/cli.sh, version.sh): in the library, so
-    # it is at <prefix>/lib/anfs/VERSION through Homebrew's link too
-    (lib/"anfs/VERSION").write "#{version}\n"
   end
 
   def caveats
