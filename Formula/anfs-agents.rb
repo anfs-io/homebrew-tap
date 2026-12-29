@@ -12,8 +12,8 @@
 class AnfsAgents < Formula
   desc "Agent-native full stack: spaces, docs stores and agents, on anfs-core"
   homepage "https://github.com/anfs-io/system"
-  url "https://github.com/anfs-io/system/archive/refs/tags/v0.51.0.tar.gz"
-  sha256 "88b2e9dccdfaf5e63371f47e3967189ef39680f9903345260616eabd94787ef4"
+  url "https://github.com/anfs-io/system/archive/refs/tags/v0.52.0.tar.gz"
+  sha256 "be060ec1b06d58699c980526cfa3eaa846e160b58c54100c093e9879e650e431"
   head "https://github.com/anfs-io/system.git", branch: "main"
 
   # anfs-core at the same release (the anfs command, ppm, stm, the library); git, which agents
